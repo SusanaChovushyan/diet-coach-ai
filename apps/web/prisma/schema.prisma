@@ -1,0 +1,49 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "postgresql"
+  url      = env("DATABASE_URL")
+}
+
+enum Sex {
+  MALE
+  FEMALE
+  OTHER
+
+  @@map("sex")
+}
+
+enum Goal {
+  LOSE
+  MAINTAIN
+  GAIN
+
+  @@map("goal")
+}
+
+enum ActivityLevel {
+  SEDENTARY
+  LIGHT
+  MODERATE
+  ACTIVE
+  VERY_ACTIVE
+
+  @@map("activity_level")
+}
+
+model User {
+  id             String          @id @default(cuid()) @map("id")
+  email          String          @unique @map("email")
+  passwordHash   String          @map("password_hash")
+  age            Int?            @map("age")
+  sex            Sex?            @map("sex")
+  height         Int?            @map("height")
+  weight         Float?          @map("weight")
+  goal           Goal?           @map("goal")
+  activityLevel  ActivityLevel?  @map("activity_level")
+  createdAt      DateTime        @default(now()) @map("created_at")
+
+  @@map("users")
+}

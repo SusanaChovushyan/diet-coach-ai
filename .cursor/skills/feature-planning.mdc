@@ -1,0 +1,118 @@
+# Skill: feature-planning
+
+A reusable planning skill for any feature. This skill **prevents coding before planning** and forces **small, reviewable steps**.
+
+## 1. When to use it
+
+Use `feature-planning` whenever a request implies changes to **product behavior** and may require edits to **UI, API, DB, or shared types**, including:
+
+- New feature or meaningful behavior change
+- Any DB/Prisma schema change
+- Any new endpoint or auth rule
+- Any change that touches 2+ layers (UI + API, API + DB, etc.)
+- Any task likely to exceed a 1-file trivial edit
+
+Do **not** use it for:
+
+- Pure Q&A (no code changes)
+- A trivial mechanical change in one place with no design decisions
+
+## 2. Inputs required
+
+Before planning, collect (or confirm) these inputs. If missing, request them and **do not proceed to implementation**.
+
+**Required**
+- Feature summary (1–3 sentences)
+- Primary user (end user/admin/system)
+- User goal / job-to-be-done
+- Entry point (page/route/button or API caller)
+- In-scope operations (create/read/update/delete + object)
+- Auth/authz requirements (public/logged-in/owner/role)
+- Data persistence impact (new model/fields/none)
+- Success criteria (acceptance bullets)
+
+**Optional (ask if relevant)**
+- Non-functional requirements (privacy/PII, rate limits, performance)
+- External integrations (payments/email/LLM/etc.)
+- Migration/backfill expectations
+- Constraints (max LOC, “small PRs”, release timing)
+
+## 3. Output format (structured sections)
+
+Output a plan with these sections **in order** (no code):
+
+1. **Problem Summary**
+   - What problem are we solving?
+   - Who is the user?
+
+2. **Assumptions**
+   - List explicit assumptions (mark them as assumptions)
+
+3. **Scope (IN / OUT)**
+   - In scope
+   - Out of scope (prevent scope creep)
+
+4. **Data Model Impact**
+   - Prisma models/fields/relationships
+   - Migration/backfill notes (if any)
+
+5. **API Design**
+   - Endpoints (method + path)
+   - Request/response shapes
+   - Validation rules (Zod)
+   - Error cases (status codes + error codes)
+
+6. **UI Changes**
+   - Pages/components affected
+   - User flow (happy path + failure states)
+
+7. **Files to Create/Modify**
+   - Specific paths (monorepo-aware)
+
+8. **Step-by-Step Implementation Plan**
+   - Small steps only (each step safe to review)
+   - Each step should stand alone as much as possible
+
+9. **Test Plan**
+   - What to test (unit/integration/e2e)
+   - Edge/failure cases
+
+10. **Risks / Open Questions**
+   - Unknowns + likely mistakes
+   - Questions that must be answered before coding
+
+## 4. Checklist (step-by-step thinking)
+
+Use this checklist while producing the plan:
+
+- Clarify desired behavior (expected vs current)
+- Identify the smallest valuable scope (define OUT explicitly)
+- Map the flow end-to-end (UI → API → DB)
+- Decide minimal data model changes (avoid “future-proofing”)
+- Define API contracts (request/response, validation, error mapping)
+- Define UI states (loading/empty/error/success)
+- Identify auth/authz rules and data access boundaries
+- Identify data safety risks (PII, leakage, destructive migrations, races)
+- Break work into small reviewable steps (prefer ≤ 200–300 LOC per step when implementing)
+- Define tests for critical behaviors and edge cases
+
+**Hard stop**
+- If a critical requirement is unknown, stop and ask before moving on.
+
+## 5. Definition of done
+
+Planning is complete when:
+
+- All 10 sections exist and are specific (no placeholders)
+- Scope has a clear OUT list to prevent creep
+- Data model changes are minimal and safe for existing data
+- API contract is explicit (paths, shapes, validation, errors)
+- UI changes list exact pages/components + user flow states
+- File list contains concrete paths
+- Implementation plan is broken into small, safe steps
+- Test plan covers happy path + key edge/failure cases
+- Risks/open questions are explicit
+
+**Enforcement**
+- Do not write code until the plan is produced and the user selects the exact step to implement.
+

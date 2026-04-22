@@ -1,0 +1,152 @@
+# Coding Standards (Next.js App Router + TypeScript strict + Prisma)
+
+These rules are mandatory for this project. They are written to be **enforceable in code review** and easy for both humans and AI to follow.
+
+## Rules
+
+### TypeScript
+
+- **DO** keep TypeScript `strict: true` enabled in every app/package.
+- **DO** type all exported functions/components (explicit return type OR correctly inferred from fully-typed inputs).
+- **DO** use `unknown` for untrusted input (request body, query params, env), then narrow with Zod or a type guard.
+- **DO NOT** use `any` anywhere (including `as any`, `// @ts-ignore`, `// @ts-expect-error` without a linked issue).
+- **DO NOT** use non-null assertions (`value!`) unless a guard immediately above proves it.
+
+### Function size and structure
+
+- **DO** keep functions **≤ 40 lines** (excluding type/interface declarations).
+- **DO** keep functions **≤ 3 parameters** (otherwise pass an options object).
+- **DO** prefer early returns to reduce nesting.
+- **DO NOT** exceed **3 levels** of nesting (count `if/else`, `try`, loops, callbacks).
+- **DO** split code by responsibility: validation/auth/DB/formatting should not live in a single large function.
+
+### Components (React + Next.js App Router)
+
+- **DO** use functional components only.
+- **DO** type props with a `Props` type/interface; do not accept untyped props.
+- **DO NOT** create large components: **≤ 150 lines per component file** (excluding imports).
+- **DO** default to Server Components (no `"use client"`) unless interactivity is required.
+- **DO NOT** call hooks (including React Query) in Server Components.
+
+### Naming conventions
+
+- **DO** use intent-based names (`createUser`, `getUserByEmail`, `requireAuth`, `updateHabitName`).
+- **DO** name booleans with `is/has/can/should`.
+- **DO NOT** use vague names or abbreviations (`x`, `tmp`, `data`, `stuff`, `payload`), unless the type name is specific (e.g. `LoginRequest`).
+- **DO** name Zod schemas with `*Schema` and inferred types `*Input` / `*Output`.
+
+### No magic strings
+
+- **DO** centralize repeated behavior-affecting strings (cookie names, header keys, error codes, route segments) in constants using `as const`.
+- **DO NOT** repeat the same behavior-affecting string in **2+ files**.
+
+### Error handling
+
+- **DO** handle expected failures explicitly: validation (400), unauthenticated (401), forbidden (403), not found (404), conflict (409).
+- **DO** return a consistent API error shape:
+  - `{ error: { code: string; message: string } }`
+- **DO NOT** leak sensitive details to clients (no stack traces, no raw Prisma errors, no “email exists” hints during login).
+- **DO NOT** swallow errors (`catch {}`) or return `null`/`undefined` for error paths without a typed result.
+
+### Code duplication
+
+- **DO** extract shared logic after the second duplication (rule of two).
+- **DO NOT** copy-paste Zod schemas, Prisma `select`s, or error mapping across endpoints.
+
+### Prisma / DB safety
+
+- **DO** validate all inputs before Prisma queries (IDs, pagination, filters).
+- **DO** use `select` to fetch only needed fields; never return full models by default.
+- **DO** scope reads/writes by the authenticated user where applicable.
+- **DO** use transactions (`prisma.$transaction`) for multi-step dependent writes.
+- **DO NOT** use `findFirst` when `findUnique` applies.
+- **DO NOT** use `updateMany`/`deleteMany` unless you intentionally want multi-row changes and the scope is validated.
+
+### PR gating (reject the PR if any applies)
+
+- **DO NOT** merge if any `any` exists.
+- **DO NOT** merge if any function > 40 lines or nesting > 3.
+- **DO NOT** merge if duplicated logic appears (same logic copy-pasted twice).
+- **DO NOT** merge if magic strings are repeated in multiple files.
+- **DO NOT** merge if Prisma queries return unnecessary/sensitive fields.
+
+## Examples
+
+### Zod validation (untrusted input)
+
+GOOD:
+
+```ts
+import { z } from "zod";
+
+export const LoginRequestSchema = z.object({
+  email: z.string().trim().email(),
+  password: z.string().min(8).max(200),
+});
+
+export type LoginRequestInput = z.infer<typeof LoginRequestSchema>;
+
+export function parseLoginRequest(input: unknown): LoginRequestInput {
+  return LoginRequestSchema.parse(input);
+}
+```
+
+BAD:
+
+```ts
+export function parseLoginRequest(input: any) {
+  return input;
+}
+```
+
+### No magic strings
+
+GOOD:
+
+```ts
+export const COOKIE_NAMES = {
+  session: "dc_session",
+} as const;
+
+export const ERROR_CODES = {
+  validation: "VALIDATION_ERROR",
+  unauthenticated: "UNAUTHENTICATED",
+  conflict: "CONFLICT",
+} as const;
+```
+
+BAD:
+
+```ts
+cookies().set("session", token);
+return { error: { code: "bad_input", message: "nope" } };
+```
+
+### Prisma `select` and scoping
+
+GOOD:
+
+```ts
+const user = await prisma.user.findUnique({
+  where: { email },
+  select: { id: true, email: true, createdAt: true },
+});
+```
+
+BAD:
+
+```ts
+const user = await prisma.user.findUnique({ where: { email } });
+return user;
+```
+
+## Anti-patterns
+
+- Using `any`, `as any`, `@ts-ignore`, or non-null assertions without proof.
+- “God functions”: route handlers/components that do validation + auth + DB + formatting in one large block.
+- Deep nesting instead of early returns and small helpers.
+- Returning Prisma models directly from API routes.
+- Queries inside loops (N+1).
+- Blind updates: `data: reqBody` or spreading unknown objects into Prisma `data`.
+- Hardcoded cookie/header/error strings scattered across files.
+

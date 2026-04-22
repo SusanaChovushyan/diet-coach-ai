@@ -1,0 +1,18 @@
+node_modules
+.env
+
+# Local env files must never be committed. Use .env.example as the committed template.
+
+# Next.js
+.next
+**/.next
+
+# TypeScript build info
+*.tsbuildinfo
+
+# Logs
+*.log
+npm-debug.log*
+pnpm-debug.log*
+yarn-debug.log*
+yarn-error.log*

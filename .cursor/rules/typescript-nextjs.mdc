@@ -1,0 +1,141 @@
+# Next.js (App Router) + React + TypeScript Rules
+
+Strict, enforceable rules for this project. These are designed to prevent common beginner mistakes and to be testable in code review.
+
+## 1. Component rules
+
+- **DO** use functional components only.
+- **DO** define a `Props` type/interface for any component that accepts props (including `children`).
+- **DO NOT** accept untyped props or `props: any`.
+- **DO** keep component files **≤ 150 lines** (excluding imports). If over, split into a container + presentational component or extract a hook.
+- **DO** default to Server Components (no `"use client"`).
+- **DO** add `"use client"` only if the file uses:
+  - React hooks (`useState`, `useEffect`, `useMemo`, etc.)
+  - React Query hooks
+  - event handlers (`onClick`, `onSubmit`, etc.)
+  - browser-only APIs (`window`, `document`, `localStorage`)
+- **DO NOT** import server-only modules (Prisma, Node APIs) into client components.
+- **DO** handle loading/empty/error UI states explicitly for async UI.
+- **DO NOT** use vague/abbreviated names (`Component`, `Thing`, `data`, `temp`, `tmp`, `x`).
+
+## 2. API route rules (App Router Route Handlers)
+
+- **DO** place routes in `src/app/api/**/route.ts`.
+- **DO** export only supported methods (`GET`, `POST`, etc.).
+- **DO** type the handler signature: `export async function POST(request: Request)`.
+- **DO** parse JSON **once** (`await request.json()` exactly one time).
+- **DO** validate all external input with Zod:
+  - request body
+  - query string (`searchParams`)
+  - route params (segment params)
+- **DO** keep route handlers small (target **≤ 80 lines**). Move reusable logic to `src/lib/server/*`.
+- **DO** return a consistent response contract:
+  - success: `{ data: ... }`
+  - error: `{ error: { code: string; message: string } }`
+- **DO** map expected errors to status codes:
+  - 400 validation
+  - 401 unauthenticated
+  - 403 forbidden
+  - 404 not found
+  - 409 conflict
+  - 500 unexpected
+- **DO NOT** leak stack traces, raw Prisma errors, or auth hints (e.g. “email not found”) to clients.
+
+## 3. State management rules
+
+- **DO** use local state (`useState`/`useReducer`) for UI-only state:
+  - form inputs, toggles, modal open/close, selected tab, client-only filters
+- **DO** use React Query only for server state:
+  - API-backed fetching, caching, refetching, mutations, invalidation
+- **DO NOT** mirror server state into local state (`useState`) unless you are creating a deliberate editable draft.
+- **DO** use stable, consistent query keys:
+  - `["me"]`, `["habits"]`, `["habit", habitId]`
+- **DO** invalidate the smallest relevant keys after mutations.
+- **DO NOT** use React Query to store UI-only state.
+
+## 4. Type safety rules
+
+- **DO** keep TypeScript `strict: true` enabled.
+- **DO NOT** use `any` anywhere (including `as any`, `@ts-ignore`, unsafe casts).
+- **DO** use `unknown` for untrusted values and narrow with Zod.
+- **DO NOT** use non-null assertions (`value!`) unless a guard immediately above proves it.
+- **DO** centralize behavior strings in constants using `as const` (cookie names, headers, error codes, route segments).
+- **DO** put cross-app shared types and Zod schemas in `packages/shared` once both UI + API use them.
+- **DO NOT** “shared-ify” types prematurely; keep feature-local types close to usage until there is real reuse.
+
+## 5. Examples (good vs bad)
+
+### Typed props
+
+GOOD:
+
+```ts
+type ButtonProps = {
+  label: string;
+  onClick: () => void;
+};
+
+export function Button({ label, onClick }: ButtonProps) {
+  return <button onClick={onClick}>{label}</button>;
+}
+```
+
+BAD:
+
+```ts
+export function Button(props: any) {
+  return <button>{props.label}</button>;
+}
+```
+
+### Server vs client components
+
+GOOD (Server Component by default):
+
+```ts
+export default function Page() {
+  return <div>Static shell</div>;
+}
+```
+
+BAD (unnecessary client):
+
+```ts
+"use client";
+
+export default function Page() {
+  return <div>Static shell</div>;
+}
+```
+
+### API validation + consistent error shape
+
+GOOD:
+
+```ts
+import { z } from "zod";
+
+const BodySchema = z.object({ email: z.string().trim().email() });
+
+export async function POST(request: Request) {
+  const parsed = BodySchema.safeParse(await request.json());
+  if (!parsed.success) {
+    return Response.json(
+      { error: { code: "VALIDATION_ERROR", message: "Invalid request body" } },
+      { status: 400 }
+    );
+  }
+
+  return Response.json({ data: { ok: true } }, { status: 200 });
+}
+```
+
+BAD:
+
+```ts
+export async function POST(req: any) {
+  const body = await req.json();
+  return Response.json({ success: true });
+}
+```
+

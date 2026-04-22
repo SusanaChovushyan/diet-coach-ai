@@ -13,7 +13,10 @@
     "format": "prettier . --write",
     "format:check": "prettier . --check",
     "prepare": "husky",
-    "test": "echo \"No tests yet\" && exit 0"
+    "test": "echo \"No tests yet\" && exit 0",
+    "db:migrate": "pnpm --filter web exec prisma migrate dev",
+    "db:generate": "pnpm --filter web exec prisma generate",
+    "db:studio": "pnpm --filter web exec prisma studio"
   },
   "devDependencies": {
     "husky": "^9.1.7",
